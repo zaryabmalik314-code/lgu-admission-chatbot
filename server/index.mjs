@@ -20,6 +20,7 @@ import { trackQuestion, trackFeedback, trackUnanswered, analyticsStats, subscrib
 import { webSearch } from './websearch.mjs';
 import { detectInjection } from './guard.mjs';
 import { addLead, getLeads, leadsCount } from './leads.mjs';
+import { startEmailCron, sendReport, isEmailConfigured } from './email-report.mjs';
 
 // What a blocked prompt-injection attempt gets back — same warm, one-sentence
 // refusal voice as the LLM's own off-topic case, so this fast path doesn't
@@ -359,10 +360,27 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
+// Manual trigger: POST /api/send-leads-report (dashboard-auth protected)
+app.post('/api/send-leads-report', async (req, res) => {
+  if (process.env.DASHBOARD_PASSWORD && req.headers['x-dashboard-auth'] !== process.env.DASHBOARD_PASSWORD) {
+    return res.status(401).json({ error: 'unauthorized' });
+  }
+  if (!isEmailConfigured()) {
+    return res.status(503).json({ error: 'email not configured (set SMTP_USER, SMTP_PASS, LEADS_REPORT_TO)' });
+  }
+  try {
+    await sendReport();
+    res.json({ ok: true, sentTo: process.env.LEADS_REPORT_TO });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`LGU admission chatbot on http://localhost:${PORT}`);
   console.log(`  demo:   http://localhost:${PORT}/demo/`);
   console.log(`  widget: http://localhost:${PORT}/widget.js`);
   console.log(`  model:  ${describeProvider()}`);
   if (!isConfigured()) console.log('  NOTE: no API key set — running FAQ-only.');
+  startEmailCron();
 });
