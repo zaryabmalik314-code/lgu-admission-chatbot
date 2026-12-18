@@ -434,6 +434,56 @@
       .lang-toggle:hover { background: rgba(255,255,255,.2); transform: scale(1.08); }
       .lang-toggle:active { transform: scale(.92); }
 
+      /* ── Lead capture card ── */
+      .lead-card {
+        background: linear-gradient(135deg, #f0faf3 0%, #e8f5ec 100%);
+        border: 1.5px solid #c6e7cf; border-radius: 16px;
+        padding: 16px 18px; margin: 12px 0;
+        animation: msgBot .4s cubic-bezier(.2,.9,.3,1) both;
+      }
+      .lead-card .lc-title {
+        font-size: 14px; font-weight: 650; color: ${ACCENT}; margin-bottom: 8px;
+        display: flex; align-items: center; gap: 6px;
+      }
+      .lead-card .lc-sub { font-size: 12.5px; color: #4a5e50; margin-bottom: 12px; line-height: 1.4; }
+      .lead-card .lc-row { display: flex; gap: 8px; margin-bottom: 8px; }
+      .lead-card input {
+        flex: 1; padding: 10px 12px; border: 1.5px solid #c6e7cf; border-radius: 10px;
+        font: inherit; font-size: 13px; outline: none; background: #fff;
+        transition: border-color .2s, box-shadow .2s; min-width: 0;
+      }
+      .lead-card input:focus { border-color: ${GOLD}; box-shadow: 0 0 0 3px rgba(244,180,26,.12); }
+      .lead-card input::placeholder { color: #9ca89c; }
+      .lead-card .lc-actions { display: flex; gap: 8px; align-items: center; }
+      .lead-card .lc-submit {
+        background: linear-gradient(135deg, ${GOLD}, #e6a817);
+        color: ${ACCENT}; border: 0; border-radius: 10px;
+        padding: 9px 18px; font-size: 13px; font-weight: 650; cursor: pointer;
+        box-shadow: 0 2px 8px rgba(244,180,26,.3);
+        transition: transform .2s, box-shadow .2s;
+      }
+      .lead-card .lc-submit:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(244,180,26,.4); }
+      .lead-card .lc-submit:active { transform: scale(.97); }
+      .lead-card .lc-submit:disabled { opacity: .5; cursor: default; transform: none; }
+      .lead-card .lc-skip {
+        background: none; border: 0; color: #8a928a; font-size: 12px;
+        cursor: pointer; padding: 4px 8px; transition: color .2s;
+      }
+      .lead-card .lc-skip:hover { color: ${ACCENT}; }
+      .lead-card .lc-ok {
+        color: ${ACCENT}; font-weight: 600; font-size: 13px;
+        display: flex; align-items: center; gap: 5px;
+      }
+      .wrap.dark .lead-card {
+        background: linear-gradient(135deg, #1a2e22 0%, #1e2a24 100%);
+        border-color: #2a3e32;
+      }
+      .wrap.dark .lead-card .lc-title { color: #8ac4a0; }
+      .wrap.dark .lead-card .lc-sub { color: #8a9e90; }
+      .wrap.dark .lead-card input { background: #242938; border-color: #2a3e32; color: #dce0e8; }
+      .wrap.dark .lead-card .lc-skip { color: #6a7580; }
+      .wrap.dark .lead-card .lc-ok { color: #8ac4a0; }
+
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
           animation-duration: 0.01ms !important;
@@ -520,6 +570,81 @@
   const history = [];
   let busy = false;
   let convLang = null;
+  let leadShown = false;
+  let leadCaptured = false;
+
+  const LEAD_KEY = 'lgu-chat-lead';
+  try { leadCaptured = localStorage.getItem(LEAD_KEY) === '1'; } catch {}
+
+  function showLeadCard() {
+    if (leadShown || leadCaptured) return;
+    leadShown = true;
+
+    const card = document.createElement('div');
+    card.className = 'lead-card';
+    card.innerHTML = `
+      <div class="lc-title">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.57.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1.02l-2.2 2.2z"/></svg>
+        ${lang === 'ur' ? 'ہم آپ کو کال کریں؟' : 'Want a callback?'}
+      </div>
+      <div class="lc-sub">${lang === 'ur' ? 'اپنا نام اور نمبر دیں، ہماری ٹیم آپ سے رابطہ کرے گی۔' : 'Leave your name & number — our admissions team will reach out.'}</div>
+      <div class="lc-row">
+        <input type="text" class="lc-name" placeholder="${lang === 'ur' ? 'نام' : 'Name'}" dir="auto" />
+      </div>
+      <div class="lc-row">
+        <input type="tel" class="lc-phone" placeholder="${lang === 'ur' ? 'فون نمبر (03xx...)' : 'Phone (03xx...)'}" />
+      </div>
+      <div class="lc-actions">
+        <button class="lc-submit">${lang === 'ur' ? 'بھیجیں' : 'Submit'}</button>
+        <button class="lc-skip">${lang === 'ur' ? 'ابھی نہیں' : 'Skip'}</button>
+      </div>
+    `;
+
+    const nameInput = card.querySelector('.lc-name');
+    const phoneInput = card.querySelector('.lc-phone');
+    const submitBtn = card.querySelector('.lc-submit');
+    const skipBtn = card.querySelector('.lc-skip');
+
+    submitBtn.addEventListener('click', async () => {
+      const name = nameInput.value.trim();
+      const phone = phoneInput.value.trim();
+      if (!name || !phone) {
+        nameInput.style.borderColor = !name ? '#e53935' : '';
+        phoneInput.style.borderColor = !phone ? '#e53935' : '';
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = '...';
+      try {
+        const res = await fetch(API + '/api/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-lgu-session': sessionId },
+          body: JSON.stringify({ name, phone }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          leadCaptured = true;
+          try { localStorage.setItem(LEAD_KEY, '1'); } catch {}
+          card.innerHTML = '<div class="lc-ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg> ' + (lang === 'ur' ? 'شکریہ! ہماری ٹیم جلد رابطہ کرے گی۔' : 'Thanks! Our team will contact you soon.') + '</div>';
+        } else {
+          submitBtn.disabled = false;
+          submitBtn.textContent = lang === 'ur' ? 'بھیجیں' : 'Submit';
+          phoneInput.style.borderColor = '#e53935';
+          phoneInput.placeholder = data.error || 'Invalid number';
+        }
+      } catch {
+        submitBtn.disabled = false;
+        submitBtn.textContent = lang === 'ur' ? 'بھیجیں' : 'Submit';
+      }
+    });
+
+    skipBtn.addEventListener('click', () => {
+      card.remove();
+    });
+
+    log.appendChild(card);
+    log.scrollTop = log.scrollHeight;
+  }
 
   function md(src) {
     const esc = src
@@ -769,6 +894,8 @@
       attachReadAloud(bubble, answer);
       attachFeedback(bubble, question, answer, currentTier, currentIntent);
       showChips(getFollowUps(question), 'follow-chips');
+
+      if (history.length >= 2 && !leadCaptured) showLeadCard();
     } catch (err) {
       const OFFLINE = [
         { re: /contact|phone|number|email|rabta/, a: 'Admission Office: 042-37181823 / 0322-2757543, 0329-4292976\nEmail: admissions@lgu.edu.pk\nMain: 042-37181821-22' },

@@ -143,6 +143,11 @@
       <div class="value" id="feedback">—</div>
       <div class="sub" id="feedbackSub"></div>
     </div>
+    <div class="card">
+      <div class="label">Leads Captured</div>
+      <div class="value orange" id="leadsCount">—</div>
+      <div class="sub"><a href="#" id="exportCsv" style="color:#fb923c;text-decoration:none;border-bottom:1px dotted #fb923c">Export CSV</a></div>
+    </div>
   </div>
 
   <div class="section">
@@ -206,6 +211,15 @@
       <div class="empty" id="noUnanswered" style="display:none">All questions answered!</div>
     </div>
   </div>
+
+  <div class="section">
+    <h2>Leads</h2>
+    <table id="leadsTable">
+      <thead><tr><th>Name</th><th>Phone</th><th>Program</th><th>Date</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="empty" id="noLeads" style="display:none">No leads captured yet — they'll appear here when users submit their info.</div>
+  </div>
 </div>
 </div>
 
@@ -235,6 +249,7 @@ $('loginForm').addEventListener('submit', async (e) => {
     $('dashboard').style.display = 'block';
     const d = await res.json();
     render(d);
+    loadLeads();
     connectLive();
   } catch {
     $('loginError').style.display = 'block';
@@ -262,6 +277,7 @@ function doLogout() {
     $('dashboard').style.display = 'block';
     const d = await res.json();
     render(d);
+    loadLeads();
     connectLive();
   } catch {}
 })();
@@ -270,6 +286,7 @@ async function loadData() {
   try {
     const d = await fetch('/api/analytics', { headers: authHeaders() }).then(r => r.json());
     render(d);
+    loadLeads();
   } catch (e) {
     console.error('Failed to load:', e);
   }
@@ -388,6 +405,30 @@ function timeAgo(iso) {
   if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
   return Math.floor(diff/86400) + 'd ago';
 }
+
+async function loadLeads() {
+  try {
+    const res = await fetch('/api/leads', { headers: authHeaders() });
+    if (!res.ok) return;
+    const d = await res.json();
+    $('leadsCount').textContent = d.total.toLocaleString();
+    const tbody = $('leadsTable').querySelector('tbody');
+    if (d.leads.length === 0) {
+      tbody.innerHTML = '';
+      $('noLeads').style.display = 'block';
+    } else {
+      $('noLeads').style.display = 'none';
+      tbody.innerHTML = d.leads.slice(0, 50).map(l =>
+        `<tr><td>${esc(l.name)}</td><td><a href="tel:${esc(l.phone)}" style="color:#58a6ff;text-decoration:none">${esc(l.phone)}</a></td><td>${esc(l.program || '—')}</td><td>${timeAgo(l.at)}</td></tr>`
+      ).join('');
+    }
+  } catch {}
+}
+
+$('exportCsv').addEventListener('click', (e) => {
+  e.preventDefault();
+  window.open('/api/leads?format=csv&token=' + encodeURIComponent(authToken));
+});
 
 let liveES = null;
 function connectLive() {

@@ -19,6 +19,7 @@ import { getCached, setCached, cacheStats } from './cache.mjs';
 import { trackQuestion, trackFeedback, trackUnanswered, analyticsStats, subscribeAnalytics } from './analytics.mjs';
 import { webSearch } from './websearch.mjs';
 import { detectInjection } from './guard.mjs';
+import { addLead, getLeads, leadsCount } from './leads.mjs';
 
 // What a blocked prompt-injection attempt gets back — same warm, one-sentence
 // refusal voice as the LLM's own off-topic case, so this fast path doesn't
@@ -99,6 +100,7 @@ app.get('/api/health', async (req, res) => {
     llmReady: isConfigured() ? true : 'missing API key — running FAQ-only',
     rate: rateLimitStats(),
     cache: cacheStats(),
+    leads: await leadsCount(),
   });
 });
 
@@ -123,6 +125,30 @@ app.post('/api/feedback', (req, res) => {
 
   trackFeedback(question, answer, tier, intentId, rating);
   res.json({ ok: true });
+});
+
+app.post('/api/leads', async (req, res) => {
+  const result = await addLead({
+    name: req.body?.name,
+    phone: req.body?.phone,
+    program: req.body?.program,
+    sessionId: req.get('x-lgu-session') || req.body?.sessionId,
+  });
+  res.status(result.ok ? 200 : 400).json(result);
+});
+
+app.get('/api/leads', dashAuth, async (req, res) => {
+  const leads = await getLeads();
+  if (req.query.format === 'csv') {
+    const header = 'Name,Phone,Program,Date\n';
+    const rows = leads
+      .map((l) => `"${l.name}","${l.phone}","${l.program}","${l.at}"`)
+      .join('\n');
+    res.set('Content-Type', 'text/csv');
+    res.set('Content-Disposition', 'attachment; filename="lgu-leads.csv"');
+    return res.send(header + rows);
+  }
+  res.json({ total: leads.length, leads });
 });
 
 function sse(res) {
