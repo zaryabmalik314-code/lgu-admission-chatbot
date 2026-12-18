@@ -9,6 +9,7 @@
 import { readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { HIDDEN_URLS, intakeChunks } from './intake.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -215,7 +216,11 @@ export async function loadIndex() {
   if (index) return index;
 
   const kb = JSON.parse(await readFile(join(ROOT, 'data', 'kb.json'), 'utf8'));
-  const docs = kb.chunks.map((c) => {
+  // The current intake decides what the bot can talk about: pages of programs
+  // that aren't open are skipped, and the intake's status + program list is
+  // added as its own chunk (see intake.mjs).
+  const chunks = [...intakeChunks(), ...kb.chunks.filter((c) => !HIDDEN_URLS.has(c.url))];
+  const docs = chunks.map((c) => {
     // The title repeats on every chunk of a page; weighting it lightly (x2)
     // helps "BS CS fee structure" find the right page without letting long
     // pages with many chunks dominate.

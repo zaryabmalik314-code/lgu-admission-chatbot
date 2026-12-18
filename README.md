@@ -128,6 +128,14 @@ Open <http://localhost:3000/demo/>.
 The bot runs without an API key too — it just falls back to curated answers and
 links to the pages retrieval found, which is a useful way to test the widget.
 
+## Changing the intake
+
+`server/intake.mjs` holds the current intake: its name, last date, and the
+programs that are open. The FAQ lists, the system prompt and retrieval all read
+from it. Pages of programs that aren't open are listed in `HIDDEN_URLS`, so
+retrieval skips them without deleting them from `data/kb.json`. At the next
+intake, edit that one file.
+
 ## Refreshing the knowledge base
 
 Fee structures and deadlines change every intake. Re-run:

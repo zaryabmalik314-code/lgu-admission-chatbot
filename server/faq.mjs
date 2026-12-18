@@ -8,6 +8,8 @@
  * fall through to retrieval, which reads the live scraped numbers.
  */
 
+import { INTAKE, OFFERED_BS, OFFERED_GRAD, offeredListMarkdown, NOT_OFFERED_PATTERN, CMAI_PATTERN } from './intake.mjs';
+
 // Facts pulled from lgu.edu.pk during the scrape. Re-check these when the
 // scraper reports a changed contact or criteria page.
 export const FACTS = {
@@ -88,27 +90,17 @@ const STREAMS = [
     label: 'ICS (computer science)',
     programs: [
       'BS Computational Mathematics & AI (CMAI) — HEC-recognized',
-      'BS Computer Science (BSCS)',
-      'BS Software Engineering (BSSE)',
-      'BS Information Technology (BSIT)',
-      'BS Data Science',
-      'BS Artificial Intelligence',
-      'BS Cyber Security',
+      'BS Criminology (Digital Forensics & Cyber Crime Investigation)',
     ],
-    also: { en: 'BBA or BS Mathematics', ur: 'BBA ya BS Mathematics' },
+    also: { en: 'BBA or BS Accounting and Finance', ur: 'BBA ya BS Accounting and Finance' },
   },
   {
     re: /\b(pre.?med(ical)?|medical\s*group|bio(logy)?\s*(group|inter|student)?)\b/i,
     label: 'pre-medical',
     programs: [
-      'BS Biotechnology',
-      'BS Microbiology',
-      'BS Biochemistry',
-      'BS Zoology',
-      'BS Human Nutrition & Dietetics',
-      'BS Chemistry',
-      'BS Clinical Psychology',
-      'BS Criminology & Forensic Sciences',
+      'BS Human Nutrition and Dietetics (HND)',
+      'Bachelors in Psychology',
+      'BS Criminology (Crime Scene Investigation)',
     ],
     also: { en: 'BBA', ur: 'BBA' },
   },
@@ -116,33 +108,26 @@ const STREAMS = [
     re: /\b(pre.?eng(ineer)?(ing)?|engineering\s*group)\b/i,
     label: 'pre-engineering',
     programs: [
-      'BS Physics',
-      'BS Computational Mathematics & AI',
-      'BS Computer Science',
-      'BS Software Engineering',
-      'BS Computational Physics & Data Science',
+      'BS Computational Mathematics & AI (CMAI) — HEC-recognized',
+      'BS Criminology (Digital Forensics & Cyber Crime Investigation)',
     ],
-    also: { en: 'BS IT or BS Data Science', ur: 'BS IT ya BS Data Science' },
+    also: { en: 'BBA', ur: 'BBA' },
   },
   {
     re: /\b(i\.?com|icom|d\.?com|commerce|tijarat)\b/i,
     label: 'commerce',
-    programs: ['BBA', 'BS Accounting & Finance', 'BS Economics'],
+    programs: ['BBA (Marketing, HRM, Supply Chain Management)', 'BS Accounting and Finance (BSAF)', 'BS Criminology (Financial Crime Investigation)'],
     also: null,
   },
   {
     re: /\b(f\.?a\.?|arts|humanities)\b/i,
     label: 'arts / humanities',
     programs: [
-      'BS English',
-      'BS Urdu',
-      'BS Media & Communication',
-      'BS Clinical Psychology',
-      'BS Criminology',
-      'BS International Relations',
-      'BS Islamic Studies',
+      'Bachelors in Psychology',
+      'BS Media and Communication Studies',
+      'BS Criminology (Crime Scene Investigation / Financial Crime Investigation)',
     ],
-    also: null,
+    also: { en: 'BBA', ur: 'BBA' },
   },
 ];
 
@@ -206,10 +191,10 @@ function buildAdvisingAnswer(query, lang, history = []) {
   return en
     ? `${marksLine}With ${article} ${stream.label} background, these LGU programs fit best:\n\n${list}\n\n${
         also ? `You'd also qualify for ${also}. ` : ''
-      }Each has its own admission test. Confirm which of these are open this intake under "Programs Offered and Admission Schedule" before applying. Apply: ${FACTS.applyUrl}`
+      }All of these are open for ${INTAKE.name} — apply by ${INTAKE.lastDate}. Apply: ${FACTS.applyUrl}`
     : `${marksLine}${stream.label} background ke saath, aap ke liye ye LGU programs sab se munasib hain:\n\n${list}\n\n${
         also ? `Aap ${also} ke liye bhi eligible hain. ` : ''
-      }Har ek ka apna admission test hota hai. Apply karne se pehle "Programs Offered and Admission Schedule" mein confirm kar lein ke ye is intake mein open hain. Apply: ${FACTS.applyUrl}`;
+      }Ye sab ${INTAKE.name} mein open hain — ${INTAKE.lastDate} tak apply karein. Apply: ${FACTS.applyUrl}`;
 }
 
 /**
@@ -225,45 +210,23 @@ const LEVELS = [
     label: { en: 'BS (undergraduate)', ur: 'BS (undergraduate)' },
     duration: { en: '4 years, 8 semesters', ur: '4 saal, 8 semesters' },
     eligibility: { en: 'Intermediate (or equivalent) with 50%', ur: 'Intermediate (ya equivalent) 50% ke saath' },
-    // CMAI listed first among BS programs — natural placement, not forced.
-    programs: [
-      'BS Computational Mathematics & AI (CMAI) — HEC-recognized',
-      'BSCS / BSSE / BSIT / BS Data Science / BS AI / BS Cyber Security',
-      'BBA / BS Accounting & Finance / BS Digital Business / BS Economics',
-      'BS Psychology / BS Clinical Psychology',
-      'BS Biotechnology / BS Human Nutrition & Dietetics / BS Genetics',
-      'BS Chemistry / BS Physics / BS Computational Physics & Data Science',
-      'BS Criminology (Digital Forensics, Crime Scene, Financial Crime)',
-      'BS English / BS Media & Communication / BS International Relations',
-    ],
+    // Only the programs open this intake (see intake.mjs).
+    programs: OFFERED_BS,
   },
   {
     re: /\bms\b|\bm\.?phil\b|\bmphil\b|\bmasters?\b|\bpostgraduate\b/i,
     label: { en: 'MS / M.Phil', ur: 'MS / M.Phil' },
     duration: { en: '2 years', ur: '2 saal' },
     eligibility: { en: 'Relevant BS with 50% or 2.5 CGPA', ur: 'Relevant BS 50% ya 2.5 CGPA ke saath' },
-    programs: [
-      'MS Computer Science (MSCS, weekend option available)',
-      'MS Information Technology (MSIT)',
-      'MS Data Science (MSDS)',
-      'MS Artificial Intelligence (MSAI)',
-      'MBA (Business / Non-Business)',
-      'MS Clinical Psychology / MS Psychology / M.Phil Applied Psychology',
-      'M.Phil Mathematics / M.Phil English / M.Phil Mass Communication / M.Phil Islamic Studies / M.Phil International Relations',
-    ],
+    programs: OFFERED_GRAD,
   },
   {
     re: /\bph\.?d\b|\bdoctorate\b|\bdoctoral\b/i,
     label: { en: 'PhD', ur: 'PhD' },
     duration: { en: '3 years minimum (up to 7–8 years max)', ur: '3 saal minimum (max 7–8 saal tak)' },
     eligibility: { en: 'MS/M.Phil with 70% or 3.0 CGPA', ur: 'MS/M.Phil 70% ya 3.0 CGPA ke saath' },
-    programs: [
-      'PhD Computer Science',
-      'PhD Mathematics',
-      'PhD Management Sciences',
-      'PhD Chemistry',
-      'PhD Urdu',
-    ],
+    // No PhD program is open this intake.
+    programs: [],
   },
 ];
 
@@ -272,16 +235,19 @@ function buildLevelInfoAnswer(query, lang) {
   const level = LEVELS.find((l) => l.re.test(query));
   if (!level) return null;
 
+  if (!level.programs.length) {
+    return en
+      ? `No ${level.label.en} program is open for admission in ${INTAKE.name}. Programs open this intake:\n\n${offeredListMarkdown()}\n\nApply by ${INTAKE.lastDate}: ${FACTS.applyUrl}`
+      : `${INTAKE.name} mein koi ${level.label.ur} program admission ke liye open nahi hai. Is intake mein ye programs open hain:\n\n${offeredListMarkdown()}\n\n${INTAKE.lastDate} tak apply karein: ${FACTS.applyUrl}`;
+  }
   const list = level.programs.map((p) => `- ${p}`).join('\n');
-  // This is LGU's full catalog for the level, not this intake's open list —
-  // a handful of these programs (e.g. BS Urdu, BS Physics) don't run every
-  // admission cycle. Without this line students read the catalog as "open now".
+  // Only this intake's open programs are listed (see intake.mjs).
   const caveat = en
-    ? "Not every program takes new admissions every intake — check \"Programs Offered and Admission Schedule\" on the portal for what's open right now."
-    : 'Har program har intake mein open nahi hota — abhi kya open hai yeh portal par "Programs Offered and Admission Schedule" mein dekh lein.';
+    ? `These are the ${level.label.en} programs open for ${INTAKE.name}. Admissions are open until ${INTAKE.lastDate}.`
+    : `Ye ${INTAKE.name} ke liye open ${level.label.ur} programs hain. Admissions ${INTAKE.lastDate} tak open hain.`;
   return en
-    ? `**${level.label.en} at LGU** — ${level.duration.en}. Eligibility: ${level.eligibility.en}.\n\n${list}\n\n${caveat}\n\nFull list: ${FACTS.admissionsUrl}\nApply: ${FACTS.applyUrl}`
-    : `**${level.label.ur} LGU mein** — ${level.duration.ur}. Eligibility: ${level.eligibility.ur}.\n\n${list}\n\n${caveat}\n\nPoori list: ${FACTS.admissionsUrl}\nApply: ${FACTS.applyUrl}`;
+    ? `**${level.label.en} at LGU** — ${level.duration.en}. Eligibility: ${level.eligibility.en}.\n\n${list}\n\n${caveat}\n\nApply: ${FACTS.applyUrl}`
+    : `**${level.label.ur} LGU mein** — ${level.duration.ur}. Eligibility: ${level.eligibility.ur}.\n\n${list}\n\n${caveat}\n\nApply: ${FACTS.applyUrl}`;
 }
 
 /**
@@ -296,6 +262,22 @@ function buildLevelInfoAnswer(query, lang) {
  */
 const INTENTS = [
   {
+    // A program that isn't open this intake (see intake.mjs). Checked first so
+    // "BSCS ki fee" or "is BS AI available?" gets a clear "not offered in
+    // Spring 2027" with the open list, instead of an old fee table or roadmap
+    // that reads as if the program were taking admissions. CMAI's own name
+    // contains "artificial intelligence"/"mathematics", so it's excluded, and
+    // the CMAI-vs-BS-AI comparison below still answers that question.
+    id: 'not-offered',
+    any: [NOT_OFFERED_PATTERN],
+    unless: (q) => CMAI_PATTERN.test(q),
+    answerFn: (q, lang) => lang === 'en'
+      ? `That program is not offered for admission in ${INTAKE.name}. These are the programs open this intake (apply by ${INTAKE.lastDate}):\n\n${offeredListMarkdown()}\n\nApply: ${FACTS.applyUrl}\nAdmission Office: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}`
+      : `Ye program ${INTAKE.name} mein admission ke liye offer nahi ho raha. Is intake mein ye programs open hain (${INTAKE.lastDate} tak apply karein):\n\n${offeredListMarkdown()}\n\nApply: ${FACTS.applyUrl}\nAdmission Office: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}`,
+    sources: [FACTS.applyUrl],
+    skipRetrieval: true,
+  },
+  {
     // Checked before the vague fee-catchall below: "fee structure" contains
     // the word "fee" too, so without this ordering the broader fee-vague
     // intent would win and this comparison table would never fire.
@@ -305,21 +287,17 @@ const INTENTS = [
     answerFn: (query, lang) => {
       const table = `| Program | Admission Fee | Per Credit Hour | 1st Sem (Est.) | Total (Est.) |
 | --- | --- | --- | --- | --- |
-| BSCS / BSSE / BSIT / BSDS / BSAI / BS CySec | 17,500 | 7,744 | 163,252 | 1,086,848 |
-| CMAI / BS Chem / Math / Stats / Physics | 17,500 | 6,403 | 140,614 | 921,836 |
+| CMAI | 17,500 | 6,403 | 140,614 | 921,836 |
 | BBA | 17,500 | 7,392 | 155,916 | 1,032,384 |
-| BS Psych / BS Clinical Psych | 17,500 | 7,392 | 158,416 | 1,052,384 |
-| BS A&F / Mass Com / IR / Econ | 17,500 | 6,695 | 143,370 | 940,380 |
-| BS Bio / Biotech / Micro / Zoology / Nutrition | 17,500 | 6,695 | 145,870 | 960,380 |
-| BS English / BS Urdu | 17,500 | 5,160 | 110,580 | 737,760 |
-| MS/MPhil CS / IT / DS | 20,000 | 11,816 | 165,392 | 387,580 |
-| PhD CS | 50,000 | 15,246 | 195,814 | 816,408 |`;
+| Bachelors in Psychology | 17,500 | 7,392 | 158,416 | 1,052,384 |
+| BS Accounting & Finance / BS Media & Communication | 17,500 | 6,695 | 143,370 | 940,380 |
+| BS Human Nutrition & Dietetics | 17,500 | 6,695 | 145,870 | 960,380 |`;
       const note = lang === 'en'
         ? `\n\nAll amounts are in PKR (FY 2026-27). Fees may change — confirm with Admission Office: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}\n\nFull details: ${FACTS.feeUrl}`
         : `\n\nSaari fees PKR mein hain (FY 2026-27). Fees change ho sakti hain — confirm karein Admission Office se: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}\n\nPoori list: ${FACTS.feeUrl}`;
       const intro = lang === 'en'
-        ? 'Here\'s the fee structure for top programs at LGU:\n\n'
-        : 'LGU ke popular programs ki fee structure:\n\n';
+        ? `Here's the fee structure for ${INTAKE.name} programs at LGU (Criminology, MBA, MS and M.Phil fees are on the full fee page):\n\n`
+        : `${INTAKE.name} programs ki fee structure (Criminology, MBA, MS aur M.Phil ki fee poori fee list mein hai):\n\n`;
       return intro + table + note;
     },
     sources: [FACTS.feeUrl],
@@ -336,24 +314,24 @@ const INTENTS = [
     unless: mentionsProgram,
     answer: `Fee har program ke liye alag hai. Aap kis program ke baare mein poochh rahe hain?
 
-Misal ke tor par:
+Spring 2027 mein ye programs open hain:
 - BS Computational Mathematics & AI (CMAI) — HEC-recognized
-- BSCS / BSSE / BSIT / BS Data Science / BS AI
 - BBA / MBA / BS Accounting & Finance
-- BS Psychology / BS English / BS Criminology
-- MS / M.Phil / PhD
+- Bachelors in Psychology / BS Criminology (3 tracks)
+- BS / MS Human Nutrition and Dietetics / M.Phil Microbiology
+- BS / MS Media and Communication Studies
 
 Program ka naam batayein, main us ki poori fee structure bata deta hoon.
 
 Ya poori list yahan hai: ${FACTS.feeUrl}`,
     answerEn: `Fees differ by program. Which program are you asking about?
 
-For example:
+Programs open for Spring 2027:
 - BS Computational Mathematics & AI (CMAI) — HEC-recognized
-- BSCS / BSSE / BSIT / BS Data Science / BS AI
 - BBA / MBA / BS Accounting & Finance
-- BS Psychology / BS English / BS Criminology
-- MS / M.Phil / PhD
+- Bachelors in Psychology / BS Criminology (3 tracks)
+- BS / MS Human Nutrition and Dietetics / M.Phil Microbiology
+- BS / MS Media and Communication Studies
 
 Tell me the program and I'll give you its full fee structure.
 
@@ -439,26 +417,20 @@ Admission Office: ${FACTS.admissionOffice} / ${FACTS.admissionMobile} · ${FACTS
 
 | Program | Minimum |
 |---|---|
-| BSCS / BSSE / BSIT | 50% |
-| Basic Sciences | 50% |
-| Social Sciences & Languages | 50% |
-| BS Psychology | 50% |
-| Master | 50% |
-| MS / M.Phil | 50% ya 2.5 CGPA |
-| PhD | 70% ya 3.0 CGPA |
+| BS programs (CMAI, BBA, BSAF, Criminology, Media) | 50% |
+| BS Human Nutrition & Dietetics | 50% |
+| Bachelors in Psychology | 50% |
+| MBA / MS / M.Phil | 50% ya 2.5 CGPA |
 
 Har department ka apna admission test bhi hota hai — guidelines: ${FACTS.testUrl}`,
     answerEn: `LGU's minimum admission criteria (based on your last completed degree):
 
 | Program | Minimum |
 |---|---|
-| BSCS / BSSE / BSIT | 50% |
-| Basic Sciences | 50% |
-| Social Sciences & Languages | 50% |
-| BS Psychology | 50% |
-| Master | 50% |
-| MS / M.Phil | 50% or 2.5 CGPA |
-| PhD | 70% or 3.0 CGPA |
+| BS programs (CMAI, BBA, BSAF, Criminology, Media) | 50% |
+| BS Human Nutrition & Dietetics | 50% |
+| Bachelors in Psychology | 50% |
+| MBA / MS / M.Phil | 50% or 2.5 CGPA |
 
 Each department also holds its own admission test — guidelines: ${FACTS.testUrl}`,
     sources: [FACTS.criteriaUrl, FACTS.testUrl],
@@ -529,7 +501,7 @@ Each department also holds its own admission test — guidelines: ${FACTS.testUr
       const list = `- Category I — Merit Based Scholarship
 - Category II — Performance Based Award
 - Category III — Defence Based Subsidy
-- Category IV — Garrisonian & Kinship Based Scholarship
+- Category IV — Garrisonian & Kinship Based Scholarship (25% tuition fee exemption for BS)
 - Category V — LGU Employees Scholarship
 - Category VI — Sports Based Scholarship
 - Category VII — Need Based Scholarship`;
@@ -583,34 +555,18 @@ Admission Office: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}`,
       /\bwhen\b.*\btest\b/,
     ],
     unless: (q) => /pattern|syllabus|guide|prepare|tayyar/i.test(q),
-    answer: `**Fa-2026 Entry Test Schedule:**
+    answer: `**${INTAKE.name} admissions** ${INTAKE.lastDate} tak open hain.
 
-| Faculty / Department | Last Date to Apply | Entry Test Date |
-|---|---|---|
-| Faculty of Computer Science (BSCS, BSSE, BSDS, BSAI, BS CySec, MSCS, MSAI, MSDS) | 17 Aug 2026 | 18 Aug 2026 |
-| Management Sciences, English, Criminology, Mathematics, CMAI | 17 Aug 2026 | 18 Aug 2026 |
-| Psychology (BS Psy, MS Psy, BS PCP, MSCP) | 20 Aug 2026 | 21 Aug 2026 |
-| Basic Sciences, Languages, BS Mass Comm | No entry test | Open merit |
+${INTAKE.name} ke entry test ki dates abhi yahan listed nahi hain. Apne program ke test ki date ke liye Admission Office se rabta karein: ${FACTS.admissionOffice} / ${FACTS.admissionMobile} · ${FACTS.email}
 
-- Entry test multiple rounds mein hota hai — jaldi appear hona better hai, seats rolling basis par fill hoti hain
-- Agar result se khush nahi, next round mein dobara de sakte hain
+Test guidelines: ${FACTS.testUrl}
+Apply: ${FACTS.applyUrl}`,
+    answerEn: `**${INTAKE.name} admissions** are open until ${INTAKE.lastDate}.
 
-Apply: ${FACTS.applyUrl}
-Admission Office: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}`,
-    answerEn: `**Fa-2026 Entry Test Schedule:**
+The ${INTAKE.name} entry test dates aren't listed here yet. For your program's test date, contact the Admission Office: ${FACTS.admissionOffice} / ${FACTS.admissionMobile} · ${FACTS.email}
 
-| Faculty / Department | Last Date to Apply | Entry Test Date |
-|---|---|---|
-| Faculty of Computer Science (BSCS, BSSE, BSDS, BSAI, BS CySec, MSCS, MSAI, MSDS) | 17 Aug 2026 | 18 Aug 2026 |
-| Management Sciences, English, Criminology, Mathematics, CMAI | 17 Aug 2026 | 18 Aug 2026 |
-| Psychology (BS Psy, MS Psy, BS PCP, MSCP) | 20 Aug 2026 | 21 Aug 2026 |
-| Basic Sciences, Languages, BS Mass Comm | No entry test | Open merit |
-
-- Entry tests are conducted in multiple rounds — appearing early is better as seats fill on a rolling basis
-- You can reappear in later rounds to improve your score
-
-Apply: ${FACTS.applyUrl}
-Admission Office: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}`,
+Test guidelines: ${FACTS.testUrl}
+Apply: ${FACTS.applyUrl}`,
     sources: [FACTS.applyUrl],
     skipRetrieval: true,
   },
@@ -618,24 +574,18 @@ Admission Office: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}`,
     id: 'last-date',
     any: [/last date|deadline|akhri tarikh|kab tak|last day/, /apply.*kab tak|kab tak.*apply/],
     unless: (q) => /merit|result|fee|challan/i.test(q),
-    answer: `**Fa-2026 Last Dates to Apply:**
+    answer: `**${INTAKE.name} admissions ${INTAKE.lastDate} tak open hain.** Ye last date neeche diye gaye sab programs ke liye hai:
 
-- Computer Science programs (BSCS, BSSE, BSDS, BSAI, BS CySec): **17 Aug 2026**
-- Management Sciences, English, Criminology, Mathematics, CMAI: **17 Aug 2026**
-- Psychology programs: **20 Aug 2026**
-- Basic Sciences, Languages, BS Mass Comm: **18 Aug 2026**
+${offeredListMarkdown()}
 
-Jaldi apply karein — seats limited hain aur rolling basis par fill hoti hain. Sab seats bharr jaane ke baad admissions band ho jayenge.
+Jaldi apply karein — seats limited hain.
 
 Apply: ${FACTS.applyUrl}`,
-    answerEn: `**Fa-2026 Last Dates to Apply:**
+    answerEn: `**${INTAKE.name} admissions are open until ${INTAKE.lastDate}.** That last date applies to all the programs open this intake:
 
-- Computer Science programs (BSCS, BSSE, BSDS, BSAI, BS CySec): **17 Aug 2026**
-- Management Sciences, English, Criminology, Mathematics, CMAI: **17 Aug 2026**
-- Psychology programs: **20 Aug 2026**
-- Basic Sciences, Languages, BS Mass Comm: **18 Aug 2026**
+${offeredListMarkdown()}
 
-Apply early — seats are limited and filled on a rolling basis. Admissions close once all seats are filled.
+Apply early — seats are limited.
 
 Apply: ${FACTS.applyUrl}`,
     sources: [FACTS.applyUrl],
@@ -756,7 +706,7 @@ After the test, the merit list is published at ${FACTS.meritUrl}`,
 
 Note: MS (AI) ek alag cheez hai — woh 2-year graduate degree hai, inn dono BS programs se unrelated.
 
-Agar math/theory pasand hai to CMAI, agar coding/software pasand hai to BS AI zyada fit karega. Dono ki fee: ${FACTS.feeUrl}
+Note: ${INTAKE.name} mein BS AI offer nahi ho raha — is intake mein CMAI open hai (${INTAKE.lastDate} tak apply karein). Fee: ${FACTS.feeUrl}
 Apply: ${FACTS.applyUrl}`,
     answerEn: `CMAI and BS AI are two separate 4-year BS degrees, but they differ in department and focus:
 
@@ -766,7 +716,7 @@ Apply: ${FACTS.applyUrl}`,
 
 Note: MS (AI) is a different program entirely — a 2-year graduate degree, unrelated to either of these BS programs.
 
-If you lean toward math/theory, CMAI fits better; if you lean toward coding/software, BS AI is the closer match. Fee structure: ${FACTS.feeUrl}
+Note: BS AI is not offered in ${INTAKE.name} — CMAI is open this intake (apply by ${INTAKE.lastDate}). Fee structure: ${FACTS.feeUrl}
 Apply: ${FACTS.applyUrl}`,
     sources: [
       'https://lgu.edu.pk/bs-mathematics-in-computational-mathematics-and-artificial-intelligence/',
@@ -902,20 +852,10 @@ Fee structure: ${FACTS.feeUrl}`,
       /programs? (offered|available)/,
     ],
     unless: (q) => mentionsProgram(q) || FIELD_PATTERN.test(q),
-    answer: `LGU kai faculties mein BS, MS/M.Phil aur PhD offer karta hai. Popular programs:
-
-- BSCS / BSSE / BSIT / BS Data Science / BS AI / CMAI
-- BBA / MBA / BS Accounting & Finance
-- BS Psychology / BS English / BS Criminology
-
-Poori list yahan: ${FACTS.admissionsUrl}`,
-    answerEn: `LGU offers BS, MS/M.Phil, and PhD programs across several faculties. Popular programs:
-
-- BSCS / BSSE / BSIT / BS Data Science / BS AI / CMAI
-- BBA / MBA / BS Accounting & Finance
-- BS Psychology / BS English / BS Criminology
-
-Full list here: ${FACTS.admissionsUrl}`,
+    answerFn: (q, lang) => lang === 'en'
+      ? `These programs are open for ${INTAKE.name} (admissions open until ${INTAKE.lastDate}):\n\n${offeredListMarkdown()}\n\nNo other program is taking admissions this intake.\n\nApply: ${FACTS.applyUrl}`
+      : `${INTAKE.name} mein ye programs open hain (admissions ${INTAKE.lastDate} tak):\n\n${offeredListMarkdown()}\n\nIs intake mein inke ilawa koi program admission nahi le raha.\n\nApply: ${FACTS.applyUrl}`,
+    skipRetrieval: true,
     sources: [FACTS.admissionsUrl],
   },
   {
@@ -1073,7 +1013,7 @@ For admission-related queries: ${FACTS.admissionOffice} / ${FACTS.admissionMobil
   {
     id: 'greeting',
     any: [/^\s*(hi|hello|hey|salam|assalam|aoa|as-salam|slam)\b/, /^\s*(kya haal|kaise ho)/],
-    answer: `Assalam-o-Alaikum! Main LGU Admissions ka assistant hoon.
+    answer: `Assalam-o-Alaikum! Main LGU Admissions ka assistant hoon. ${INTAKE.name} admissions ${INTAKE.lastDate} tak open hain.
 
 Aap mujh se pooch sakte hain:
 - Kisi bhi program ki fee structure
@@ -1083,7 +1023,7 @@ Aap mujh se pooch sakte hain:
 - Roadmap / courses kisi degree ke
 
 Kya jaanna chahenge?`,
-    answerEn: `Hello! I'm the LGU Admissions assistant.
+    answerEn: `Hello! I'm the LGU Admissions assistant. ${INTAKE.name} admissions are open until ${INTAKE.lastDate}.
 
 You can ask me about:
 - Fee structure for any program
