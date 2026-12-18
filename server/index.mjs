@@ -141,13 +141,14 @@ app.post('/api/leads', async (req, res) => {
 app.get('/api/leads', dashAuth, async (req, res) => {
   const leads = await getLeads();
   if (req.query.format === 'csv') {
+    const BOM = '\uFEFF';
     const header = 'Name,Phone,Program,Date\n';
     const rows = leads
-      .map((l) => `"${l.name}","${l.phone}","${l.program}","${l.at}"`)
+      .map((l) => `"${(l.name||'').replace(/"/g,'""')}","${l.phone}","${(l.program||'').replace(/"/g,'""')}","${l.at}"`)
       .join('\n');
-    res.set('Content-Type', 'text/csv');
+    res.set('Content-Type', 'text/csv; charset=utf-8');
     res.set('Content-Disposition', 'attachment; filename="lgu-leads.csv"');
-    return res.send(header + rows);
+    return res.send(BOM + header + rows);
   }
   res.json({ total: leads.length, leads });
 });

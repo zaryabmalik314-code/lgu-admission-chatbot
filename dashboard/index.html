@@ -213,7 +213,13 @@
   </div>
 
   <div class="section">
-    <h2>Leads</h2>
+    <h2 style="display:flex;align-items:center;justify-content:space-between">
+      Leads
+      <button id="downloadExcel" style="background:linear-gradient(135deg,#1a5e1f,#2d8a34);border:0;color:#fff;padding:8px 18px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;transition:opacity 0.2s" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1v9m0 0L5 7m3 3l3-3M2 12v1a2 2 0 002 2h8a2 2 0 002-2v-1" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Download Excel
+      </button>
+    </h2>
     <table id="leadsTable">
       <thead><tr><th>Name</th><th>Phone</th><th>Program</th><th>Date</th></tr></thead>
       <tbody></tbody>
@@ -427,6 +433,10 @@ async function loadLeads() {
 
 $('exportCsv').addEventListener('click', (e) => {
   e.preventDefault();
+  window.open('/api/leads?format=csv&token=' + encodeURIComponent(authToken));
+});
+
+$('downloadExcel').addEventListener('click', () => {
   window.open('/api/leads?format=csv&token=' + encodeURIComponent(authToken));
 });
 

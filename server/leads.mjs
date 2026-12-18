@@ -8,8 +8,13 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { existsSync } from 'node:fs';
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const LEADS_FILE = join(ROOT, 'data', 'leads.json');
+const PERSIST_DIR = '/persist';
+const LEADS_FILE = existsSync(PERSIST_DIR)
+  ? join(PERSIST_DIR, 'leads.json')
+  : join(ROOT, 'data', 'leads.json');
 
 let leads = [];
 let loaded = false;
