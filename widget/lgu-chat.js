@@ -576,8 +576,8 @@
   const LEAD_KEY = 'lgu-chat-lead';
   try { leadCaptured = localStorage.getItem(LEAD_KEY) === '1'; } catch {}
 
-  function showLeadCard() {
-    if (leadShown || leadCaptured) return;
+  function showLeadCard(onDone) {
+    if (leadShown || leadCaptured) { if (onDone) onDone(); return; }
     leadShown = true;
 
     const card = document.createElement('div');
@@ -626,6 +626,7 @@
           leadCaptured = true;
           try { localStorage.setItem(LEAD_KEY, '1'); } catch {}
           card.innerHTML = '<div class="lc-ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg> ' + (lang === 'ur' ? 'شکریہ! ہماری ٹیم جلد رابطہ کرے گی۔' : 'Thanks! Our team will contact you soon.') + '</div>';
+          setTimeout(() => { if (onDone) onDone(); }, 1200);
         } else {
           submitBtn.disabled = false;
           submitBtn.textContent = lang === 'ur' ? 'بھیجیں' : 'Submit';
@@ -640,6 +641,7 @@
 
     skipBtn.addEventListener('click', () => {
       card.remove();
+      if (onDone) onDone();
     });
 
     log.appendChild(card);
@@ -799,6 +801,13 @@
     sendBtn.disabled = true;
 
     addMsg('user', md(question));
+
+    if (history.length === 0 && !leadCaptured) {
+      await new Promise((resolve) => {
+        showLeadCard(resolve);
+      });
+    }
+
     const bubble = addMsg('bot', '<span class="dots"><span></span><span></span><span></span></span>');
 
     let answer = '';
@@ -895,7 +904,6 @@
       attachFeedback(bubble, question, answer, currentTier, currentIntent);
       showChips(getFollowUps(question), 'follow-chips');
 
-      if (history.length >= 2 && !leadCaptured) showLeadCard();
     } catch (err) {
       const OFFLINE = [
         { re: /contact|phone|number|email|rabta/, a: 'Admission Office: 042-37181823 / 0322-2757543, 0329-4292976\nEmail: admissions@lgu.edu.pk\nMain: 042-37181821-22' },
