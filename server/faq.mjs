@@ -977,13 +977,13 @@ Fee structure: ${FACTS.feeUrl}`,
   {
     id: 'creator',
     any: [
-      /who (made|make|makes|built|buil[a-z]*|build|builds|created|create|creates|developed|develop|develops|designed|design|designs) (you+|y+o+u+|u|this|this bot|this chatbot)/,
+      /who (made|make|makes|built|build|builds|created|create|creates|developed|develop|develops|designed|design|designs) (you+|y+o+u+|u|this|this bot|this chatbot)/,
       /who is your (creator|developer|maker|builder)/,
-      /who.*(made|built|buil[a-z]*|created|developed|designed)\s*(you+|y+o+u+|u|this)/,
+      /who.*(made|built|created|developed|designed)\s*(you+|y+o+u+|u|this)/,
       /(tumhe|tumhein|aapko|apko) kis ne (banaya|develop kiya)/,
       /ye bot kis ne banaya/,
       /who (are|r) (you+|y+o+u+|u) made by/,
-      /who.*bui?l[a-z]*\s*(you|this|u)\b/,
+      /who\b.{0,15}\bbu[ilouk]{1,3}[dtk]\b.{0,15}\b(you+|y+o+u+|u|this)\b/i,
     ],
     answer: `Mujhe Zaryab Malik ne banaya hai — woh khud LGU mein BS Computational Mathematics & AI (CMAI) ke 3rd semester ke student hain.
 
