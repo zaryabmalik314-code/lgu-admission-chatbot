@@ -977,19 +977,20 @@ Fee structure: ${FACTS.feeUrl}`,
   {
     id: 'creator',
     any: [
-      /who (made|make|makes|built|build|builds|created|create|creates|developed|develop|develops|designed|design|designs) (you+|y+o+u+|u|this|this bot|this chatbot)/,
+      /who (made|make|makes|built|buil[a-z]*|build|builds|created|create|creates|developed|develop|develops|designed|design|designs) (you+|y+o+u+|u|this|this bot|this chatbot)/,
       /who is your (creator|developer|maker|builder)/,
-      /who.*(made|built|created|developed|designed)\s*(you+|y+o+u+|u|this)/,
+      /who.*(made|built|buil[a-z]*|created|developed|designed)\s*(you+|y+o+u+|u|this)/,
       /(tumhe|tumhein|aapko|apko) kis ne (banaya|develop kiya)/,
       /ye bot kis ne banaya/,
       /who (are|r) (you+|y+o+u+|u) made by/,
+      /who.*bui?l[a-z]*\s*(you|this|u)\b/,
     ],
-    answer: `Mujhe Zaryab Malik ne banaya hai — woh khud LGU mein BS Computational Mathematics & AI (CMAI) ke 2nd semester ke student hain.
+    answer: `Mujhe Zaryab Malik ne banaya hai — woh khud LGU mein BS Computational Mathematics & AI (CMAI) ke 3rd semester ke student hain.
 
 Portfolio: https://zaryabmalik314-code.github.io/PERSONAL-PORTFOLIO/
 
 Admission se related sawal ke liye: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}`,
-    answerEn: `I was built by Zaryab Malik — he's a 2nd semester BS Computational Mathematics & AI (CMAI) student at LGU.
+    answerEn: `I was built by Zaryab Malik — he's a 3rd semester BS Computational Mathematics & AI (CMAI) student at LGU.
 
 Portfolio: https://zaryabmalik314-code.github.io/PERSONAL-PORTFOLIO/
 
