@@ -285,19 +285,24 @@ const INTENTS = [
     any: [/fee\s*structure/, /fees?\s*(table|list|comparison|compare)/, /total\s*(fee|charges|cost)/, /per\s*credit\s*hour/, /semester\s*fee/, /admission\s*fee/],
     unless: mentionsProgram,
     answerFn: (query, lang) => {
-      const table = `| Program | Admission Fee | Per Credit Hour | 1st Sem (Est.) | Total (Est.) |
-| --- | --- | --- | --- | --- |
-| CMAI | 17,500 | 6,403 | 140,614 | 921,836 |
-| BBA | 17,500 | 7,392 | 155,916 | 1,032,384 |
-| Bachelors in Psychology | 17,500 | 7,392 | 158,416 | 1,052,384 |
-| BS Accounting & Finance / BS Media & Communication | 17,500 | 6,695 | 143,370 | 940,380 |
-| BS Human Nutrition & Dietetics | 17,500 | 6,695 | 145,870 | 960,380 |`;
+      const table = `| Program | At Admission | 2nd Sem (Est.) | Total (Est.) |
+| --- | --- | --- | --- |
+| BS Bio Tech / Human Nutrition & Dietetics | 145,870 | 127,510 | 960,380 |
+| BS CMAI | 140,614 | 122,254 | 921,836 |
+| BSCS | 163,252 | 144,892 | 1,086,848 |
+| BBA | 155,916 | 137,556 | 1,032,384 |
+| BS Applied Psychology | 158,416 | 140,056 | 1,052,384 |
+| M.Phil Microbiology | 159,036 | 138,436 | 371,840 |
+| BS A&F / Mass Communication | 143,370 | 125,010 | 940,380 |
+| BS Criminology (DFR&CI, CSI, FCI) | 155,916 | 137,556 | 1,032,384 |
+| MBA (2 Yr) Mass Communication | 159,036 | 138,336 | 371,840 |
+| MBA (2 Yr) Non-Business | 192,870 | 122,270 | 710,180 |`;
       const note = lang === 'en'
         ? `\n\nAll amounts are in PKR (FY 2026-27). Fees may change — confirm with Admission Office: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}\n\nFull details: ${FACTS.feeUrl}`
         : `\n\nSaari fees PKR mein hain (FY 2026-27). Fees change ho sakti hain — confirm karein Admission Office se: ${FACTS.admissionOffice} / ${FACTS.admissionMobile}\n\nPoori list: ${FACTS.feeUrl}`;
       const intro = lang === 'en'
-        ? `Here's the fee structure for ${INTAKE.name} programs at LGU (Criminology, MBA, MS and M.Phil fees are on the full fee page):\n\n`
-        : `${INTAKE.name} programs ki fee structure (Criminology, MBA, MS aur M.Phil ki fee poori fee list mein hai):\n\n`;
+        ? `Here's the fee structure for all ${INTAKE.name} programs at LGU:\n\n`
+        : `${INTAKE.name} ke tamam programs ki fee structure:\n\n`;
       return intro + table + note;
     },
     sources: [FACTS.feeUrl],
