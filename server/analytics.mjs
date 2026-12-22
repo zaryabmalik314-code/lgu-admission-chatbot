@@ -1,10 +1,13 @@
 /**
- * Lightweight in-memory analytics for tracking chatbot usage patterns.
- *
- * Resets on redeploy like the cache — that's fine for spotting trends
- * within a traffic window. For durable analytics, pipe these stats to
- * an external store later.
+ * Lightweight analytics with file-based persistence across deploys.
+ * Data is saved to the Railway volume at /persist/analytics.json.
  */
+
+import fs from 'fs';
+import path from 'path';
+
+const PERSIST_DIR = fs.existsSync('/persist') ? '/persist' : path.join(process.cwd(), 'data');
+const ANALYTICS_FILE = path.join(PERSIST_DIR, 'analytics.json');
 
 const counters = {
   totalQuestions: 0,
@@ -28,6 +31,69 @@ const unanswered = [];
 const TOP_Q_LIMIT = 50;
 const RECENT_DOWN_LIMIT = 30;
 const UNANSWERED_LIMIT = 50;
+
+/* ── Persistence ────────────────────────────────────────────────── */
+
+function serialize() {
+  return JSON.stringify({
+    counters: {
+      ...counters,
+      topQuestions: [...counters.topQuestions.entries()],
+    },
+    feedback,
+    unanswered,
+  });
+}
+
+function loadFromDisk() {
+  try {
+    if (!fs.existsSync(ANALYTICS_FILE)) return;
+    const raw = JSON.parse(fs.readFileSync(ANALYTICS_FILE, 'utf-8'));
+
+    if (raw.counters) {
+      counters.totalQuestions = raw.counters.totalQuestions || 0;
+      Object.assign(counters.tierHits, raw.counters.tierHits || {});
+      Object.assign(counters.intentHits, raw.counters.intentHits || {});
+      Object.assign(counters.tokenEstimates, raw.counters.tokenEstimates || {});
+      Object.assign(counters.providerHits, raw.counters.providerHits || {});
+      counters.costSavedByCache = raw.counters.costSavedByCache || 0;
+      counters.costSavedByFaq = raw.counters.costSavedByFaq || 0;
+      if (Array.isArray(raw.counters.topQuestions)) {
+        counters.topQuestions = new Map(raw.counters.topQuestions);
+      }
+    }
+    if (raw.feedback) {
+      feedback.up = raw.feedback.up || 0;
+      feedback.down = raw.feedback.down || 0;
+      if (Array.isArray(raw.feedback.recentDown)) {
+        feedback.recentDown.push(...raw.feedback.recentDown);
+      }
+    }
+    if (Array.isArray(raw.unanswered)) {
+      unanswered.push(...raw.unanswered);
+    }
+    console.log(`[analytics] Loaded ${counters.totalQuestions} total questions from disk`);
+  } catch (err) {
+    console.error('[analytics] Failed to load saved data:', err.message);
+  }
+}
+
+let saveTimer = null;
+function scheduleSave() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try {
+      fs.writeFileSync(ANALYTICS_FILE, serialize(), 'utf-8');
+    } catch (err) {
+      console.error('[analytics] Failed to save:', err.message);
+    }
+  }, 5000);
+}
+
+loadFromDisk();
+
+/* ── Live SSE ───────────────────────────────────────────────────── */
 
 const liveClients = new Set();
 
@@ -86,6 +152,7 @@ export function trackQuestion(question, tier, intentId) {
     counters.topQuestions = new Map(sorted.slice(0, TOP_Q_LIMIT));
   }
   broadcast();
+  scheduleSave();
 }
 
 export function trackUnanswered(question, reason) {
@@ -98,10 +165,12 @@ export function trackUnanswered(question, reason) {
     unanswered.length = UNANSWERED_LIMIT;
   }
   broadcast();
+  scheduleSave();
 }
 
 export function trackProvider(provider) {
   counters.providerHits[provider] = (counters.providerHits[provider] || 0) + 1;
+  scheduleSave();
 }
 
 export function trackFeedback(question, answer, tier, intentId, rating) {
@@ -121,6 +190,7 @@ export function trackFeedback(question, answer, tier, intentId, rating) {
     }
   }
   broadcast();
+  scheduleSave();
 }
 
 export function analyticsStats() {
